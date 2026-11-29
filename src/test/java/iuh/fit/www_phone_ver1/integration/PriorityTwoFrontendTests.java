@@ -139,8 +139,12 @@ class PriorityTwoFrontendTests {
     assertTrue(storeCss.contains(".product-left-extras{"));
 
     for (Product prod : products.findByStatus(1)) {
-      Path imgPath = Path.of("src/main/resources/static" + prod.getImage());
-      assertTrue(Files.exists(imgPath), "Missing product image: " + prod.getImage());
+      String img = prod.getImage();
+      assertNotNull(img, "Missing product image for product " + prod.getId());
+      if (!img.startsWith("http://") && !img.startsWith("https://")) {
+        Path imgPath = Path.of("src/main/resources/static" + img);
+        assertTrue(Files.exists(imgPath), "Missing product image: " + img);
+      }
     }
 
     assertFalse(galleryJsp.contains("Hình ảnh"));
