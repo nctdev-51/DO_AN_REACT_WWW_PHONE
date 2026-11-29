@@ -1,5 +1,6 @@
 package iuh.fit.www_phone_ver1.dto.order;
 
+import iuh.fit.www_phone_ver1.validation.ValidPhone;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -43,6 +44,6 @@ public class CheckoutForm {
   private String shippingAddress;
 
   @NotBlank(message = "Vui lòng nhập số điện thoại")
-  @Pattern(regexp = "0[0-9]{9}", message = "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0")
+  @ValidPhone
   private String phone;
 }

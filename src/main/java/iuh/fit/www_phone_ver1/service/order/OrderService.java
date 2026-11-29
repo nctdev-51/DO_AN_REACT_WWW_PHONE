@@ -149,14 +149,16 @@ public class OrderService {
     }
     var quote = pricing.reserve(total, form.getPromotionCode(), user.getId(), items);
     quote.validatePointsCombination(form.getRedeemPoints());
-    if ("VNPAY".equals(form.getPaymentMethod()) && quote.getTotal().signum() == 0)
-      throw new IllegalArgumentException("Đơn 0 đồng vui lòng chọn thanh toán khi nhận hàng.");
     order.setSubtotal(total);
     order.setDiscountAmount(quote.getDiscount());
     order.setShippingFee(quote.getShippingFee());
     var pointDiscount =
         loyalty.reserve(order, form.getRedeemPoints(), total.subtract(quote.getDiscount()));
     order.setTotalAmount(quote.getTotal().subtract(pointDiscount));
+    if (("VNPAY".equals(form.getPaymentMethod()) || "QR".equals(form.getPaymentMethod()))
+        && order.getTotalAmount().signum() <= 0) {
+      throw new IllegalArgumentException("Đơn 0 đồng vui lòng chọn thanh toán khi nhận hàng.");
+    }
     var resolved =
         directory.resolve(
             form.getProvinceCode(),
