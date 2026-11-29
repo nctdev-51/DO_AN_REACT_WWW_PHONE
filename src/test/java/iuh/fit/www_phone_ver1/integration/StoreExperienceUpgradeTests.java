@@ -355,6 +355,7 @@ class StoreExperienceUpgradeTests {
     Order expired = orderService.placeOrder(cart(), buyer.getEmail(), checkoutForm("VNPAY"));
     expired.setPaymentStatus("FAILED");
     expired.setOrderDate(LocalDateTime.now().minusMinutes(20));
+    expired.setPaymentExpiresAt(LocalDateTime.now().minusMinutes(5));
     orders.saveAndFlush(expired);
     assertThrows(
         IllegalArgumentException.class,

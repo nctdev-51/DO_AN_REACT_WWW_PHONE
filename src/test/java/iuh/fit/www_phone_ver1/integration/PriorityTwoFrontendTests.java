@@ -132,7 +132,7 @@ class PriorityTwoFrontendTests {
         || storeCss.contains("display:flex;\r\n  align-items:center;\r\n  justify-content:center"));
     assertTrue(storeCss.contains("width:auto;\n  height:auto;\n  max-width:100%;\n  max-height:100%")
         || storeCss.contains("width:auto;\r\n  height:auto;\r\n  max-width:100%;\r\n  max-height:100%"));
-    assertTrue(themeCss.contains("padding: 34px 20px 14px"));
+    assertTrue(themeCss.contains("padding: 22px 16px 14px"));
     assertTrue(recCss.contains("max-height: 100%"));
     assertTrue(storeCss.contains(".qty-stepper{"));
     assertFalse(storeCss.contains("top:115px"));

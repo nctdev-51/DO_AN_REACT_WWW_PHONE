@@ -33,7 +33,8 @@ import org.springframework.web.context.WebApplicationContext;
     properties = {
       "spring.datasource.url=jdbc:h2:mem:authflows;MODE=MariaDB;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
       "app.payments.expiry-enabled=false",
-      "app.catalog.seed-enabled=false"
+      "app.catalog.seed-enabled=false",
+      "app.account.email-verification-enabled=true"
     })
 @ActiveProfiles("demo")
 class AccountRecoveryTests {

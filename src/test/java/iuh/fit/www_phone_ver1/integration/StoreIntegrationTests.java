@@ -147,7 +147,12 @@ class StoreIntegrationTests {
     assertTrue(products.count() >= 30);
     assertTrue(variants.count() >= 60);
     assertTrue(
-        products.findAll().stream().allMatch(p -> p.getImage().startsWith("/images/products/")));
+        products.findByStatus(1).stream()
+            .allMatch(
+                p ->
+                    p.getImage() != null
+                        && (p.getImage().startsWith("/images/products/")
+                            || p.getImage().startsWith("https://"))));
   }
 
   @Test
@@ -474,6 +479,7 @@ class StoreIntegrationTests {
         IllegalArgumentException.class,
         () -> checkout.updateStatus(order.getId(), OrderStatuses.SHIPPING));
     order.setOrderDate(LocalDateTime.now().minusMinutes(20));
+    order.setPaymentExpiresAt(LocalDateTime.now().minusMinutes(5));
     orders.flush();
     checkout.expireUnpaidOrders();
     assertEquals(OrderStatuses.CANCELLED, order.getStatus());

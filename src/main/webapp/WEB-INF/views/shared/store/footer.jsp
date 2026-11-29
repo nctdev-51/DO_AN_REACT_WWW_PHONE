@@ -108,7 +108,9 @@
 <script src="${pageContext.request.contextPath}/js/retail.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/addresses.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/tracking.js" defer></script>
-<%-- Module AI Scripts (Tài) --%>
+<%-- Module AI & Recommendation Scripts --%>
+<script src="${pageContext.request.contextPath}/vendor/swiper/swiper-bundle.min.js" defer></script>
+<script src="${pageContext.request.contextPath}/js/recommendation.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/ai-description.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/chatbot.js?v=20261126b" defer></script>
 </body>
