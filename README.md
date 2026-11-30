@@ -4,43 +4,41 @@ Java 17, Spring Boot, Spring MVC/JSP, Spring Security, MariaDB và MongoDB.
 
 > 📖 **Xem tài liệu chi tiết:** [HUONG_DAN_CHAY_DU_AN.md](HUONG_DAN_CHAY_DU_AN.md) để biết các bước cài đặt và chạy chi tiết bằng Docker, MariaDB cục bộ hoặc chế độ Demo H2.
 
-## Chạy local
+## Chạy dự án
 
-### Profiles và môi trường
+### Docker Compose - cách tái lập đầy đủ
 
-Mặc định ứng dụng dùng profile `dev` (MariaDB + Flyway). Sao chép `.env.example` thành `.env`, thay mọi giá trị mẫu rồi export biến môi trường phù hợp với shell trước khi chạy. Dùng `demo` cho H2 in-memory/test; dùng `prod` trong Docker hoặc môi trường triển khai và không có secret mặc định.
+Yêu cầu duy nhất là Docker Desktop. Compose sẽ tự build WAR trong `Dockerfile` và khởi động ứng dụng, MariaDB, MongoDB, Milvus, Etcd và MinIO; không cần chạy Maven trước.
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up -d mariadb mongodb
-./mvnw.cmd spring-boot:run
+# Mở .env và thay toàn bộ giá trị change_me_* trước khi dùng ngoài máy cá nhân.
+docker compose config
+docker compose up --build -d
+docker compose ps
 ```
 
-Đóng gói và chạy đầy đủ qua Docker cần build WAR trước:
+Khi dịch vụ `app` có trạng thái `running`, mở `http://localhost:8080` và kiểm tra `http://localhost:8080/actuator/health`. Xem log khi cần bằng `docker compose logs -f app`; dừng toàn bộ bằng `docker compose down` (không xóa dữ liệu). Dùng `docker compose down -v` chỉ khi muốn xóa toàn bộ database, index và dữ liệu local.
+
+Compose chạy profile `prod`. Điền thông tin MariaDB, tài khoản admin và `PUBLIC_BASE_URL` theo mẫu. MinIO và Milvus dùng chung `MINIO_ROOT_USER` và `MINIO_ROOT_PASSWORD`. Với file môi trường cũ thiếu hai biến này, Compose lấy `DB_USERNAME` và `DB_PASSWORD` làm giá trị dự phòng. Đặt `SESSION_COOKIE_SECURE=true` khi triển khai HTTPS. QR mô phỏng chỉ dùng với profile `demo` hoặc `dev`. Khi bật `prod`, hãy dùng COD hoặc cấu hình VNPay.
+
+### Chạy nhanh để demo hoặc kiểm thử
+
+Chế độ `demo` dùng H2 in-memory và không cần Docker/database. Dữ liệu mẫu sẽ bị tạo lại sau mỗi lần dừng ứng dụng.
 
 ```powershell
-./mvnw.cmd package -DskipTests
-docker compose up --build
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
-Kiểm tra sống của ứng dụng: `GET /actuator/health`.
-
-Xem [CONTRIBUTING.md](CONTRIBUTING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) và [API-CONTRACTS.md](docs/API-CONTRACTS.md) trước khi bắt đầu feature mới.
+Để chạy profile phát triển với MariaDB cài trên máy, chạy `.\scripts\setup-local.ps1`, sau đó dùng `.\mvnw.cmd spring-boot:run`. Thông tin kết nối riêng nằm trong `application-local.properties` ở thư mục gốc; file này không được commit hay đóng gói.
 
 ```powershell
-# Trên máy mới chưa cấu hình MariaDB:
-.\scripts\setup-local.ps1
-
-.\mvnw.cmd spring-boot:run
-```
-
-Mở `http://localhost:8080`. Profile mặc định `local` dùng MariaDB `webshop_db`.
-Thông tin kết nối riêng nằm trong `application-local.properties` ở thư mục gốc; file này được Git bỏ qua và không đóng gói vào WAR.
-
-```powershell
+.\mvnw.cmd test
 .\mvnw.cmd clean package
 java -jar target/WWW_PHONE_VER1-0.0.1-SNAPSHOT.war
 ```
+
+Xem [CONTRIBUTING.md](CONTRIBUTING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) và [API-CONTRACTS.md](docs/API-CONTRACTS.md) trước khi bắt đầu feature mới.
 
 ## Bố trí source
 
@@ -68,6 +66,8 @@ Catalog chỉ tự khởi tạo khi chưa có sản phẩm. Khởi động lại
 
 ## Kiểm thử
 
+Với stack Compose thử nghiệm vừa khởi tạo, đặt `ADMIN_USERNAME` và `ADMIN_PASSWORD` trong môi trường của terminal rồi chạy `python scripts/smoke_compose_cod.py`. Script kiểm tra health, đăng nhập quản trị, xác nhận QR mô phỏng bị tắt trong `prod`, tạo một đơn COD và gửi lại cùng token để kiểm tra mã đơn. Lần chạy này sẽ trừ kho theo đơn thử. Có thể đặt `STORE_URL` nếu ứng dụng chạy ở cổng khác.
+
 ```powershell
 .\mvnw.cmd test
 # Chỉ dùng với ứng dụng/database local hoặc test; script tạo fixture riêng:
@@ -94,6 +94,9 @@ Xem [DATABASE.md](DATABASE.md) để nhập SQL hoặc chạy H2 demo.
 
 ## Nghiệp vụ bán hàng
 
+- **BR01 - Giỏ hàng hợp lệ:** chỉ thêm/cập nhật phiên bản đang kinh doanh; mỗi dòng có số lượng từ 1 đến 99 và không vượt tồn kho tại thời điểm thao tác.
+- **BR02 - Chốt đơn theo dữ liệu nguồn:** `OrderService` khóa các biến thể theo ID tăng dần, kiểm tra lại trạng thái, tồn kho và giá từ cơ sở dữ liệu trước khi trừ kho. Giá trong session chỉ là ảnh chụp để hiển thị, không phải nguồn thanh toán.
+- **BR03 - Một lần đặt đơn cho một phiên checkout:** Spring Security xoay session khi đăng nhập; `checkoutToken` và `lastSubmittedCheckoutToken` trong `HttpSession` chặn double-submit. Token không khớp hoặc đã dùng không tạo thêm đơn.
 - `/compare`: so sánh tối đa 3 mẫu máy theo phiên bản, đổi màu/dung lượng, xem điểm khác nhau và chia sẻ URL. Thông số chưa có được ghi rõ; không tự suy diễn điểm hiệu năng.
 - `/products`: tìm kiếm, lọc thương hiệu/danh mục/giá/RAM/dung lượng/còn hàng. Các điều kiện biến thể phải khớp trên cùng một phiên bản.
 - `/account/wishlist`: lưu sản phẩm yêu thích riêng cho từng tài khoản, tối đa 100 sản phẩm.

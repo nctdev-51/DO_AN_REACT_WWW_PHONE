@@ -23,13 +23,14 @@ public class Cart implements Serializable {
   }
 
   public synchronized void updateQuantity(Long variantId, int quantity) {
+    if (!items.containsKey(variantId))
+      throw new IllegalArgumentException("Phiên bản chưa có trong giỏ hàng.");
     if (quantity == 0) {
       items.remove(variantId);
       return;
     }
     validate(quantity);
-    CartItem item = items.get(variantId);
-    if (item != null) item.setQuantity(quantity);
+    items.get(variantId).setQuantity(quantity);
   }
 
   public synchronized void removeItem(Long variantId) {

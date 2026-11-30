@@ -57,6 +57,7 @@ public class CustomerOrderController {
     model.addAttribute("order", order);
     model.addAttribute("refunds", refunds.findByOrder_IdOrderByIdDesc(id));
     model.addAttribute("vnpayAvailable", payments.isAvailable());
+    model.addAttribute("qrAvailable", service.isQrSimulationEnabled());
     model.addAttribute("paymentExpired", service.isPaymentWindowExpired(order));
     LocalDateTime baseOrderDate =
       order.getOrderDate() != null ? order.getOrderDate() : LocalDateTime.now();

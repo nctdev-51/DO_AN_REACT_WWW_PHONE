@@ -17,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 @Configuration
 @EnableWebSecurity
@@ -79,10 +80,18 @@ public class SecurityConfig {
   @Bean
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http, AuthenticationSuccessHandler customSuccessHandler) throws Exception {
-    // Disable CSRF only for stateless public JSON REST endpoints; admin mutations keep CSRF.
-    http.csrf(csrf -> csrf.ignoringRequestMatchers(
-        "/api/ai/chat", "/api/tracking", "/payments/qr/**", "/api/payments/qr/**"));
-    http.headers(headers -> headers.cacheControl(cache -> cache.disable()));
+    // Anonymous JSON telemetry/chat do not use a logged-in session. All storefront and payment
+    // mutations retain CSRF protection.
+    http.csrf(csrf -> csrf.ignoringRequestMatchers("/api/ai/chat", "/api/tracking"));
+    http.headers(
+        headers ->
+            headers
+                .cacheControl(cache -> cache.disable())
+                .contentTypeOptions(contentTypeOptions -> {})
+                .frameOptions(frameOptions -> frameOptions.sameOrigin())
+                .referrerPolicy(
+                    referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()")));
     http.authorizeHttpRequests(
             auth ->
                 auth.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
@@ -92,10 +101,10 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/checkout/**", "/orders/**", "/account/**", "/payments/vnpay/return")
                     .authenticated()
-                    .requestMatchers("/payments/qr/{orderId}", "/payments/qr/{orderId}/**")
-                    .authenticated()
-                    .requestMatchers("/payments/qr/scan", "/payments/qr/scan/**")
+                    .requestMatchers("/payments/qr/scan", "/payments/qr/scan/confirm")
                     .permitAll()
+                    .requestMatchers("/payments/qr/**", "/api/payments/qr/**")
+                    .authenticated()
                     .requestMatchers(
                         org.springframework.http.HttpMethod.POST, "/products/*/reviews")
                     .authenticated()

@@ -14,6 +14,7 @@
     </c:when>
     <c:otherwise>
       <button id="confirm-mobile" class="btn btn-brand w-100">Xác nhận chuyển khoản</button>
+      <ui:csrf/>
       <div id="mobile-result" class="alert alert-success mt-3" hidden>Thanh toán thành công.</div>
     </c:otherwise>
   </c:choose>
@@ -26,6 +27,8 @@ document.getElementById('confirm-mobile')?.addEventListener('click', function ()
     token: '${order.qrToken}',
     platform: '${platform.name()}'
   });
+  var csrf = document.querySelector('input[name="_csrf"]');
+  if (csrf) body.set(csrf.name, csrf.value);
   fetch('${pageContext.request.contextPath}/payments/qr/scan/confirm', {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},

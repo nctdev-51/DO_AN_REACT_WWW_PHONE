@@ -61,6 +61,8 @@ public class QrPaymentService {
   @Transactional
   public Map<String, Object> confirmSimulatedPayment(
       Long orderId, String reference, String token, QrPlatform platform) {
+    if (!orderService.isQrSimulationEnabled())
+      throw new IllegalStateException("Chức năng mô phỏng thanh toán QR đang tắt.");
     Order order =
         orders.findForUpdate(orderId)
             .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng."));
@@ -71,16 +73,18 @@ public class QrPaymentService {
     if (platform != null && order.getPaymentChannel() != null
         && !platform.name().equals(order.getPaymentChannel()))
       throw new IllegalArgumentException("Nền tảng thanh toán không khớp.");
+    if (!"QR".equals(order.getPaymentMethod()) ||
+        iuh.fit.www_phone_ver1.service.order.OrderStatuses.CANCELLED.equals(order.getStatus()))
+      throw new IllegalArgumentException("Đơn không thể thanh toán QR.");
+    if ("PAID".equals(order.getPaymentStatus()))
+      return Map.of("success", true, "expired", false, "message", "Đơn đã được thanh toán.");
     if (order.getPaymentExpiresAt() == null
         || LocalDateTime.now().isAfter(order.getPaymentExpiresAt())) {
       orderService.cancelLocked(order, "Quá thời hạn 5 phút thanh toán QR");
       return Map.of("success", false, "expired", true,
           "message", "Đơn hàng đã hết hạn thanh toán.");
     }
-    if ("CANCELLED".equals(order.getStatus()))
-      throw new IllegalArgumentException("Đơn hàng đã bị hủy.");
-    if ("PAID".equals(order.getPaymentStatus()))
-      return Map.of("success", true, "expired", false, "message", "Đơn đã được thanh toán.");
+
 
     order.setPaymentStatus("PAID");
     order.setGatewayTransaction("SIM-" + System.currentTimeMillis());

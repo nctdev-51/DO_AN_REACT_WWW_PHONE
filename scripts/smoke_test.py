@@ -39,6 +39,8 @@ def token(page):
 
 
 def post(browser, path, page, **data):
+    if path == "/checkout/place-order":
+        data["checkoutToken"] = re.search(r'name="checkoutToken"[^>]*value="([^"]+)"', page).group(1)
     return request(browser, path, dict(data, _csrf=token(page)))
 
 

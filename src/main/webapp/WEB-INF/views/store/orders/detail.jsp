@@ -45,7 +45,7 @@
   </c:choose>
 </section>
 
-<c:if test="${order.status == 'Chờ xử lý' and order.paymentMethod == 'QR' and order.paymentStatus != 'PAID'}">
+<c:if test="${qrAvailable and order.status == 'Chờ xử lý' and order.paymentMethod == 'QR' and order.paymentStatus != 'PAID'}">
   <section class="panel mb-4">
     <h2>Thanh toán QR động</h2>
     <c:choose>

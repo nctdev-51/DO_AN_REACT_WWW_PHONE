@@ -93,6 +93,46 @@ class StoreExperienceUpgradeTests {
     variants.saveAndFlush(variant);
   }
 
+  @Test
+  void missingAndWrongCheckoutTokensKeepCartAndOrderCount() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    Cart original = cart();
+    session.setAttribute("cart", original);
+    long before = orders.count();
+    for (String submitted : List.of("", "wrong")) {
+      var submit = post("/checkout/place-order").session(session).with(user(buyer.getEmail()))
+          .with(csrf()).param("recipientName", "Buyer").param("phone", "0901234567")
+          .param("shippingAddress", "120 Nguyen Hue").param("paymentMethod", "COD");
+      if (!submitted.isEmpty()) submit.param("checkoutToken", submitted);
+      mvc.perform(submit).andExpect(model().attributeExists("errorMsg", "checkoutToken"));
+      assertSame(original, session.getAttribute("cart"));
+      assertEquals(before, orders.count());
+    }
+  }
+
+  @Test
+  void demoScanIsPublicAndOrderPageRequiresItsOwner() throws Exception {
+    Order order = orderService.placeOrder(cart(), buyer.getEmail(), checkoutForm("QR"));
+    mvc.perform(get("/payments/qr/scan").param("ref", order.getPaymentReference())
+        .param("token", order.getQrToken())).andExpect(view().name("store/checkout/qr-scan-mobile"));
+    mvc.perform(get("/payments/qr/" + order.getId())).andExpect(status().is3xxRedirection());
+    mvc.perform(get("/payments/qr/" + order.getId()).with(user("other@example.com")))
+        .andExpect(status().isNotFound());
+    mvc.perform(get("/payments/qr/" + order.getId()).with(user(buyer.getEmail())))
+        .andExpect(view().name("store/checkout/qr-payment"));
+  }
+
+  @Test
+  void cartReportsQuantityStockAndMissingLineSeparately() throws Exception {
+    for (String quantity : List.of("0", "-1", "11")) {
+      mvc.perform(post("/cart/add").with(csrf()).param("variantId", variant.getId().toString())
+          .param("quantity", quantity)).andExpect(flash().attribute("errorMsg",
+              containsString(quantity.equals("11") ? "tồn kho" : "1 đến 99")));
+    }
+    mvc.perform(post("/cart/update").with(csrf()).param("variantId", variant.getId().toString())
+        .param("quantity", "1")).andExpect(flash().attribute("errorMsg", containsString("chưa có")));
+  }
+
   private Cart cart() {
     Cart c = new Cart();
     c.addItem(variant, 1);

@@ -106,6 +106,7 @@ public class CheckoutController {
   private void options(Model model, String email) {
     model.addAttribute(
         "addresses", addresses.findByUser_EmailOrderByDefaultAddressDescIdDesc(email));
+    model.addAttribute("qrAvailable", service.isQrSimulationEnabled());
     model.addAttribute("vnpayAvailable", payments.isAvailable());
     model.addAttribute("ghnAvailable", ghn.isAvailable());
   }
@@ -244,8 +245,12 @@ public class CheckoutController {
       model.addAttribute("cart", cart);
       options(model, principal.getName());
       quote(model, cart, form, principal.getName());
-      if (expectedToken != null
-          && (checkoutToken == null || !expectedToken.equals(checkoutToken))) {
+      if (expectedToken == null || !expectedToken.equals(checkoutToken)) {
+        if (expectedToken == null) {
+          String freshToken = UUID.randomUUID().toString();
+          session.setAttribute(CHECKOUT_TOKEN, freshToken);
+          model.addAttribute("checkoutToken", freshToken);
+        }
         model.addAttribute(
             "errorMsg",
             "Phiên đặt hàng không còn hợp lệ hoặc đã được gửi trước đó. Vui lòng kiểm tra lại.");
@@ -300,6 +305,7 @@ public class CheckoutController {
 
   @GetMapping("/success/{id}")
   public String success(@PathVariable Long id, Principal principal, Model model) {
+    model.addAttribute("qrAvailable", service.isQrSimulationEnabled());
     model.addAttribute(
         "order",
         orders

@@ -27,6 +27,11 @@ public class OrderService {
   private final AddressDirectory directory;
   private final iuh.fit.www_phone_ver1.service.catalog.StoreExperienceService experience;
   private final OrderDetailRepository orderDetails;
+  private final boolean qrSimulationEnabled;
+
+  public boolean isQrSimulationEnabled() {
+    return qrSimulationEnabled;
+  }
 
   public OrderService(
       OrderRepository orders,
@@ -38,7 +43,9 @@ public class OrderService {
       LoyaltyService loyalty,
       AddressDirectory directory,
       iuh.fit.www_phone_ver1.service.catalog.StoreExperienceService experience,
-      OrderDetailRepository orderDetails) {
+      OrderDetailRepository orderDetails,
+      org.springframework.core.env.Environment environment) {
+    this.qrSimulationEnabled = environment.matchesProfiles("(demo | dev) & !prod");
     this.orders = orders;
     this.variants = variants;
     this.users = users;
@@ -54,6 +61,8 @@ public class OrderService {
   @io.micrometer.core.annotation.Timed(value = "ptv.orders.place", histogram = true)
   @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public Order placeOrder(Cart cart, String email, CheckoutForm form) {
+    if ("QR".equals(form.getPaymentMethod()) && !qrSimulationEnabled)
+      throw new IllegalArgumentException("Thanh toán QR mô phỏng chỉ dùng trong môi trường demo hoặc dev.");
     if (cart == null || cart.getItemList().isEmpty())
       throw new IllegalArgumentException("Giỏ hàng trống.");
     User user =

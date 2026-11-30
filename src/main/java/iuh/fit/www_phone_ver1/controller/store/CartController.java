@@ -46,23 +46,9 @@ public class CartController {
           variants
               .findById(variantId)
               .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên bản."));
-      if (!variant.isActive() || variant.getProduct().getStatus() != 1)
-        throw new IllegalArgumentException("Sản phẩm đã ngừng kinh doanh.");
-      Cart existing = cart(session);
-      int inCart =
-          existing.getItemList().stream()
-              .filter(item -> variantId.equals(item.getVariantId()))
-              .mapToInt(item -> item.getQuantity())
-              .sum();
-      if (quantity < 1 || inCart + quantity > variant.getStock())
-        throw new IllegalArgumentException(
-            variant.getStock() <= 0
-                ? "Sản phẩm vừa hết hàng."
-                : "Chỉ còn " + variant.getStock() + " sản phẩm trong kho.");
-      cart(session)
-          .addItem(
-              variant,
-              quantity);
+      synchronized (session) {
+        cart(session).addItem(variant, quantity);
+      }
       if (buyNow) return "redirect:/checkout";
     } catch (IllegalArgumentException error) {
       flash.addFlashAttribute("errorMsg", error.getMessage());
@@ -82,6 +68,8 @@ public class CartController {
             variants
                 .findById(variantId)
                 .orElseThrow(() -> new IllegalArgumentException("Phiên bản không còn tồn tại."));
+        if (!variant.isActive() || variant.getProduct().getStatus() != 1)
+          throw new IllegalArgumentException("Sản phẩm đã ngừng kinh doanh.");
         if (quantity > variant.getStock())
           throw new IllegalArgumentException("Số lượng vượt quá tồn kho.");
       }

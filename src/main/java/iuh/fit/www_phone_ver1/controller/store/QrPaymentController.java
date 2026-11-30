@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
+@org.springframework.context.annotation.Profile("(demo | dev) & !prod")
 @RequestMapping("/payments/qr")
 public class QrPaymentController {
   private final OrderRepository orders;
