@@ -1,9 +1,11 @@
 package iuh.fit.www_phone_ver1.dto.catalog;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import iuh.fit.www_phone_ver1.entity.Product;
 import java.math.BigDecimal;
 
 /** Lightweight DTO returned by the recommendation API without exposing lazy JPA collections. */
+@Schema(description = "Sản phẩm gợi ý")
 public record RecommendedProductDTO(
     Long id,
     String name,

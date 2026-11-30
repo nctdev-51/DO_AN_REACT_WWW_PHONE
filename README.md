@@ -25,6 +25,15 @@ docker compose up --build
 
 Kiểm tra sống của ứng dụng: `GET /actuator/health`.
 
+## REST API và Swagger
+
+Tài liệu OpenAPI được tạo tự động bởi `springdoc-openapi`:
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+Các API REST công khai được chuẩn hóa bằng DTO trong `src/main/java/iuh/fit/www_phone_ver1/dto`.
+
 Xem [CONTRIBUTING.md](CONTRIBUTING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) và [API-CONTRACTS.md](docs/API-CONTRACTS.md) trước khi bắt đầu feature mới.
 
 ```powershell

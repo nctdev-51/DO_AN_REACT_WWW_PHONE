@@ -1,6 +1,10 @@
 package iuh.fit.www_phone_ver1.controller.store;
 
+import iuh.fit.www_phone_ver1.dto.common.ApiErrorDto;
+import iuh.fit.www_phone_ver1.dto.order.DeliveryEstimateDto;
 import iuh.fit.www_phone_ver1.entity.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import iuh.fit.www_phone_ver1.service.catalog.CatalogFilter;
 import iuh.fit.www_phone_ver1.service.catalog.ReviewService;
 import iuh.fit.www_phone_ver1.service.catalog.StorefrontCatalogService;
@@ -30,6 +34,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 @RequestMapping("/products")
+@Tag(name = "Products", description = "API tra cứu sản phẩm")
 public class ProductController {
 
   private final StorefrontCatalogService catalog;
@@ -127,6 +132,7 @@ public class ProductController {
 
   @GetMapping(value = "/search/suggestions", produces = "application/json")
   @ResponseBody
+  @Operation(summary = "Ước tính phí và thời gian giao hàng")
   public List<String> suggestions(@RequestParam(required = false) String q) {
     return catalog.nameSuggestions(q);
   }
@@ -206,7 +212,7 @@ public class ProductController {
 
   @GetMapping("/{id}/delivery-estimate")
   @ResponseBody
-  public ResponseEntity<Map<String, Object>> deliveryEstimate(
+  public ResponseEntity<?> deliveryEstimate(
       @PathVariable Long id,
       @RequestParam String provinceCode,
       @RequestParam(required = false) Long variantId) {
@@ -220,7 +226,7 @@ public class ProductController {
             .findFirst();
     if (provinceOpt.isEmpty())
       return ResponseEntity.badRequest()
-          .body(Map.of("error", "Vui lòng chọn tỉnh/thành phố hợp lệ."));
+          .body(new ApiErrorDto("Vui lòng chọn tỉnh/thành phố hợp lệ."));
 
     Product product = productOpt.get();
     BigDecimal itemPrice =
@@ -244,16 +250,8 @@ public class ProductController {
     int maxDays =
         majorHub ? Math.max(minDays, exp.getDeliveryMaxDays() - 1) : exp.getDeliveryMaxDays();
 
-    var body = new LinkedHashMap<String, Object>();
-    body.put("provinceName", pName);
-    body.put("fee", fee);
-    body.put("freeThreshold", policy.getFreeShippingThreshold());
-    body.put("minDays", minDays);
-    body.put("maxDays", maxDays);
-    body.put("windowLabel", minDays == maxDays ? minDays + " ngày" : minDays + "–" + maxDays + " ngày");
-    body.put("note",
-        "Thời gian dự kiến theo khung tiêu chuẩn của cửa hàng; phí vận chuyển thực tế xác nhận tại bước Thanh toán.");
-    return ResponseEntity.ok(body);
+    return ResponseEntity.ok(new DeliveryEstimateDto(
+        pName, fee, policy.getFreeShippingThreshold(), minDays, maxDays));
   }
 
   // ── Reviews (POST) ────────────────────────────────────────────────────────────

@@ -1,12 +1,13 @@
 package iuh.fit.www_phone_ver1.controller.store;
 
 import iuh.fit.www_phone_ver1.entity.Order;
+import iuh.fit.www_phone_ver1.dto.payment.QrPaymentResultDto;
+import iuh.fit.www_phone_ver1.dto.payment.QrPaymentStatusDto;
 import iuh.fit.www_phone_ver1.repository.OrderRepository;
 import iuh.fit.www_phone_ver1.service.payment.QrPaymentService;
 import iuh.fit.www_phone_ver1.service.payment.QrPlatform;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -64,7 +65,7 @@ public class QrPaymentController {
 
   @PostMapping(value = "/{orderId}/simulate")
   @ResponseBody
-  public Map<String, Object> simulate(@PathVariable Long orderId,
+  public QrPaymentResultDto simulate(@PathVariable Long orderId,
       @RequestParam(required = false) String ref,
       @RequestParam(required = false) String token,
       @RequestParam(defaultValue = "VIETQR") String platform,
@@ -77,7 +78,7 @@ public class QrPaymentController {
 
   @PostMapping(value = "/scan/confirm")
   @ResponseBody
-  public Map<String, Object> scanConfirm(@RequestParam Long orderId,
+  public QrPaymentResultDto scanConfirm(@RequestParam Long orderId,
       @RequestParam String ref,
       @RequestParam String token,
       @RequestParam(defaultValue = "VIETQR") String platform) {
@@ -86,7 +87,7 @@ public class QrPaymentController {
 
   @GetMapping("/{orderId}/status")
   @ResponseBody
-  public Map<String, Object> status(@PathVariable Long orderId, Principal principal) {
+  public QrPaymentStatusDto status(@PathVariable Long orderId, Principal principal) {
     return qrPayments.status(ownedOrder(orderId, principal));
   }
 
