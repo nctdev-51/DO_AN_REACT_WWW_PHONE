@@ -334,7 +334,6 @@
     transform: none;
     box-shadow: none;
 }
-}
 
 /* ── Responsive: Sticky bar & Mobile ──────────────────────── */
 @media (min-width: 768px) {
