@@ -1,6 +1,6 @@
 # Giải thích User Tracking Vector Database và AI trong PTV Mobile
 
-Tài liệu dành cho việc đọc code và trình bày với giảng viên. Nội dung đối chiếu mã nguồn nhánh `khoi-phuc-code` ngày 30/11/2026, tập trung vào quy trình thực hiện, dữ liệu đi qua từng thành phần và lý do thiết kế. Các tình huống và ID sản phẩm trong ví dụ chỉ để minh họa; cần thay bằng dữ liệu của máy khi demo.
+Tài liệu dành cho việc đọc code và trình bày với giảng viên. Nội dung đối chiếu mã nguồn nhánh `khoi-phuc-code` ngày 30/11/2026 và cập nhật tên hàm sau refactor trên nhánh `refactor/vi-clean-code`, tập trung vào quy trình thực hiện, dữ liệu đi qua từng thành phần và lý do thiết kế. Các tình huống và ID sản phẩm trong ví dụ chỉ để minh họa; cần thay bằng dữ liệu của máy khi demo.
 
 Ba chức năng có liên quan nhưng có nhiệm vụ riêng: **tracking ghi nhận hành vi; vector database tìm sản phẩm tương tự; AI tạo nội dung trả lời**. Chatbot hiện chưa gọi Milvus để tìm ngữ cảnh. Hệ thống không tự huấn luyện một mô hình ngôn ngữ từ các lượt click của khách hàng.
 
@@ -610,7 +610,7 @@ Mô hình được yêu cầu chèn marker dạng `[SUGGEST:10]`. Service:
 5. Đọc lại MariaDB theo ID và chỉ dựng product card cho sản phẩm đang bán.
 6. Lưu cặp user/assistant và trả DTO.
 
-Tên method `autoMatchProductsIfEmpty()` không mô tả hết hành vi: code còn bổ sung từ tên trong câu trả lời khi đã có ID. Không được xem mọi ID mô hình đưa ra là đáng tin. `productCards` được kiểm tra lại theo database; danh sách `suggestedProducts` vẫn có thể chứa ID mà cuối cùng không tạo được card.
+Method `completeSuggestedProductIds()` còn bổ sung từ tên trong câu trả lời khi đã có ID; hàm được đổi tên từ `autoMatchProductsIfEmpty()` trong commit `a16f71a` để mô tả đúng hành vi này. Không được xem mọi ID mô hình đưa ra là đáng tin. `productCards` được kiểm tra lại theo database; danh sách `suggestedProducts` vẫn có thể chứa ID mà cuối cùng không tạo được card.
 
 DTO trả gồm `reply`, `suggestedProducts` và `productCards`. Giá/ảnh trên card được lấy từ dữ liệu ứng dụng, không lấy nguyên một đường dẫn mua hàng do LLM tự tạo. Frontend dùng text/DOM để dựng card; phần định dạng lời chat có bước escape HTML trước khi thêm định dạng giới hạn. Những biện pháp này không bảo đảm nội dung tư vấn hoàn toàn chính xác.
 
