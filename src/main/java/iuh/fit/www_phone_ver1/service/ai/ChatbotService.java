@@ -114,7 +114,7 @@ public class ChatbotService {
     }
 
     List<Long> suggestedIds = extractSuggestedIds(replyRaw);
-    suggestedIds = autoMatchProductsIfEmpty(suggestedIds, replyRaw, userMessage);
+    suggestedIds = completeSuggestedProductIds(suggestedIds, replyRaw, userMessage);
     String reply = CLEAN_SUGGEST_PATTERN.matcher(replyRaw).replaceAll("").trim();
     reply = reply.replaceAll("[\\s\\p{Z}]{2,}", " ").replaceAll(" +([.,:;!?])", "$1");
     List<ChatResponseDTO.ProductCardDTO> productCards = buildProductCards(suggestedIds);
@@ -229,7 +229,7 @@ public class ChatbotService {
     return ids;
   }
 
-  private List<Long> autoMatchProductsIfEmpty(List<Long> currentIds, String text, String userMessage) {
+  private List<Long> completeSuggestedProductIds(List<Long> currentIds, String text, String userMessage) {
     List<Long> result = new ArrayList<>(currentIds);
     if ((text == null || text.isBlank()) && (userMessage == null || userMessage.isBlank())) {
       return result;

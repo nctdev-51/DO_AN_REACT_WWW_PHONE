@@ -1,6 +1,5 @@
 package iuh.fit.www_phone_ver1.service.ai;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.springframework.ai.chat.memory.ChatMemory;

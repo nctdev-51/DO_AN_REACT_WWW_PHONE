@@ -132,8 +132,6 @@ public class SupportService {
         request.getOrderDetail().getOrder(), "Khách hàng", "Hủy yêu cầu hỗ trợ #" + id + ".");
   }
 
-  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager stockManager;
-
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void inspect(Long id, boolean resellable, String note) {
     var request = locked(id);
@@ -146,7 +144,7 @@ public class SupportService {
     if (resellable) {
       var variant = request.getOrderDetail().getVariant();
       if (variant == null) throw new IllegalArgumentException("Không có biến thể để nhập lại tồn.");
-      stockManager.refresh(variant, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+      entityManager.refresh(variant, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
       variant.setStock(Math.addExact(variant.getStock(), request.getQuantity()));
     }
     request.setInspected(true);
