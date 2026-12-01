@@ -44,6 +44,10 @@ public record CatalogFilter(
     this(keyword, brand, categoryId, minPrice, maxPrice, storage, ram, inStock, null);
   }
 
+  public CatalogFilter() {
+    this(null, null, null, null, null, null, null, false, null, null, null);
+  }
+
   public boolean matches(ProductVariant v) {
     return v.isActive()
         && (blank(color) || color.equals(v.getColor()))
