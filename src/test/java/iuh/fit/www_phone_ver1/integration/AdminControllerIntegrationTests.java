@@ -10,13 +10,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import iuh.fit.www_phone_ver1.service.tracking.AnalyticsService;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,11 +33,16 @@ import org.springframework.web.context.WebApplicationContext;
 class AdminControllerIntegrationTests {
 
   @Autowired private WebApplicationContext context;
+  @MockitoBean private AnalyticsService analytics;
 
   private MockMvc mvc;
 
   @BeforeEach
   void setUp() {
+    Mockito.when(analytics.report(Mockito.any(), Mockito.any(), Mockito.any()))
+        .thenReturn(
+            new AnalyticsService.Report(
+                0L, 0.0, 0L, 0L, 0L, List.of(), List.of(), List.of()));
     mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
   }
 

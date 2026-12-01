@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 
 @Schema(description = "Tin nhắn gửi đến chatbot")
 public record ChatRequestDto(
-    @NotBlank(message = "Tin nhắn không được để trống.")
-    @Size(max = 500, message = "Tin nhắn tối đa 500 ký tự.")
+    @NotBlank(message = "Nội dung tin nhắn không được để trống.")
+    @Size(max = 500, message = "Tin nhắn vượt quá giới hạn 500 ký tự.")
     @Schema(description = "Nội dung tin nhắn", example = "Tư vấn điện thoại dưới 10 triệu")
     String message) {}

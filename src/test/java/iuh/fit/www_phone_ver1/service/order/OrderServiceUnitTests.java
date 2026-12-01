@@ -46,6 +46,7 @@ class OrderServiceUnitTests {
   @Mock private AddressDirectory directory;
   @Mock private StoreExperienceService experience;
   @Mock private OrderDetailRepository orderDetails;
+  @Mock private org.springframework.core.env.Environment environment;
 
   @InjectMocks private OrderService orderService;
 

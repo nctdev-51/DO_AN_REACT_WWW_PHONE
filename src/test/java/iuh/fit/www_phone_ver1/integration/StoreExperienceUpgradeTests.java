@@ -208,7 +208,8 @@ class StoreExperienceUpgradeTests {
                 .param("variantId", variant.getId().toString()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.provinceName").isNotEmpty())
-        .andExpect(jsonPath("$.windowLabel").isNotEmpty())
+        .andExpect(jsonPath("$.minDays").isNumber())
+        .andExpect(jsonPath("$.maxDays").isNumber())
         .andExpect(jsonPath("$.fee").isNumber());
 
     mvc.perform(

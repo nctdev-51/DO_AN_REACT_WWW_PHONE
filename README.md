@@ -31,6 +31,8 @@ Tài liệu OpenAPI được tạo tự động bởi `springdoc-openapi`:
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Postman Collection: [WWW_PHONE_VER1.postman_collection.json](docs/postman/WWW_PHONE_VER1.postman_collection.json)
+- Nhật ký sử dụng AI: [NHAT_KY_AI_NHOM_11.md](docs/ho-so-ai/NHAT_KY_AI_NHOM_11.md)
 
 Các API REST công khai được chuẩn hóa bằng DTO trong `src/main/java/iuh/fit/www_phone_ver1/dto`.
 
