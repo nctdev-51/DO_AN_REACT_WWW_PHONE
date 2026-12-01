@@ -78,7 +78,7 @@ public class QrPaymentService {
         iuh.fit.www_phone_ver1.service.order.OrderStatuses.CANCELLED.equals(order.getStatus()))
       throw new IllegalArgumentException("Đơn không thể thanh toán QR.");
     if ("PAID".equals(order.getPaymentStatus()))
-      return Map.of("success", true, "expired", false, "message", "Đơn đã được thanh toán.");
+      return new QrPaymentResultDto(true, false, "Đơn đã được thanh toán.");
     if (order.getPaymentExpiresAt() == null
         || LocalDateTime.now().isAfter(order.getPaymentExpiresAt())) {
       orderService.cancelLocked(order, "Quá thời hạn 5 phút thanh toán QR");
@@ -86,8 +86,6 @@ public class QrPaymentService {
     }
     if ("CANCELLED".equals(order.getStatus()))
       throw new IllegalArgumentException("Đơn hàng đã bị hủy.");
-    if ("PAID".equals(order.getPaymentStatus()))
-      return new QrPaymentResultDto(true, false, "Đơn đã được thanh toán.");
 
     order.setPaymentStatus("PAID");
     order.setGatewayTransaction("SIM-" + System.currentTimeMillis());
