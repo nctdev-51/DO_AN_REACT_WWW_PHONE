@@ -5,6 +5,8 @@ import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import iuh.fit.www_phone_ver1.entity.Order;
+import iuh.fit.www_phone_ver1.dto.payment.QrPaymentResultDto;
+import iuh.fit.www_phone_ver1.dto.payment.QrPaymentStatusDto;
 import iuh.fit.www_phone_ver1.repository.OrderRepository;
 import iuh.fit.www_phone_ver1.service.mail.MailService;
 import iuh.fit.www_phone_ver1.service.order.OrderHistoryService;
@@ -15,7 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import javax.imageio.ImageIO;
 import org.springframework.stereotype.Service;
@@ -59,7 +60,7 @@ public class QrPaymentService {
   }
 
   @Transactional
-  public Map<String, Object> confirmSimulatedPayment(
+  public QrPaymentResultDto confirmSimulatedPayment(
       Long orderId, String reference, String token, QrPlatform platform) {
     if (!orderService.isQrSimulationEnabled())
       throw new IllegalStateException("Chức năng mô phỏng thanh toán QR đang tắt.");
@@ -81,10 +82,12 @@ public class QrPaymentService {
     if (order.getPaymentExpiresAt() == null
         || LocalDateTime.now().isAfter(order.getPaymentExpiresAt())) {
       orderService.cancelLocked(order, "Quá thời hạn 5 phút thanh toán QR");
-      return Map.of("success", false, "expired", true,
-          "message", "Đơn hàng đã hết hạn thanh toán.");
+      return new QrPaymentResultDto(false, true, "Đơn hàng đã hết hạn thanh toán.");
     }
-
+    if ("CANCELLED".equals(order.getStatus()))
+      throw new IllegalArgumentException("Đơn hàng đã bị hủy.");
+    if ("PAID".equals(order.getPaymentStatus()))
+      return new QrPaymentResultDto(true, false, "Đơn đã được thanh toán.");
 
     order.setPaymentStatus("PAID");
     order.setGatewayTransaction("SIM-" + System.currentTimeMillis());
@@ -105,20 +108,19 @@ public class QrPaymentService {
             });
       else notify.run();
     }
-    return Map.of("success", true, "expired", false,
-        "message", "Thanh toán thành công.");
+    return new QrPaymentResultDto(true, false, "Thanh toán thành công.");
   }
 
-  public Map<String, Object> status(Order order) {
+  public QrPaymentStatusDto status(Order order) {
     long remaining = 0;
     if (order.getPaymentExpiresAt() != null)
       remaining = java.time.Duration.between(
           LocalDateTime.now(), order.getPaymentExpiresAt()).getSeconds();
     remaining = Math.max(0, remaining);
-    return Map.of(
-        "paymentStatus", Objects.toString(order.getPaymentStatus(), "UNPAID"),
-        "orderStatus", Objects.toString(order.getStatus(), ""),
-        "remainingSeconds", remaining);
+    return new QrPaymentStatusDto(
+        Objects.toString(order.getPaymentStatus(), "UNPAID"),
+        Objects.toString(order.getStatus(), ""),
+        remaining);
   }
 
   public String formatAccountInfo(Order order, QrPlatform platform) {

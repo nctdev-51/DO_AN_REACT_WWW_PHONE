@@ -2,8 +2,11 @@ package iuh.fit.www_phone_ver1.controller.store;
 
 import iuh.fit.www_phone_ver1.dto.catalog.AdvisorForm;
 import iuh.fit.www_phone_ver1.dto.catalog.AdvisorRecommendation;
+import iuh.fit.www_phone_ver1.dto.catalog.SearchSuggestionDto;
 import iuh.fit.www_phone_ver1.repository.*;
 import iuh.fit.www_phone_ver1.service.catalog.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
 import java.util.*;
@@ -14,6 +17,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 @Controller
+@Tag(name = "Catalog", description = "API danh mục và gợi ý tìm kiếm")
 public class DiscoveryController {
   private final ProductRepository products;
   private final StoreExperienceService settings;
@@ -39,21 +43,18 @@ public class DiscoveryController {
 
   @GetMapping("/search/suggestions")
   @ResponseBody
-  public List<Map<String, Object>> suggestions(@RequestParam(defaultValue = "") String q) {
+  @Operation(summary = "Gợi ý tên sản phẩm theo từ khóa")
+  public List<SearchSuggestionDto> suggestions(@RequestParam(defaultValue = "") String q) {
     if (q.trim().length() < 2 || q.length() > 100) return List.of();
     var filter = new CatalogFilter(q.trim(), null, null, null, null, null, null, false);
     return products.findAll(filter.specification("relevance"), PageRequest.of(0, 6)).stream()
         .map(
             p ->
-                Map.<String, Object>of(
-                    "id",
-                    p.getId(),
-                    "name",
-                    p.getName(),
-                    "image",
-                    Objects.toString(p.getImage(), ""),
-                    "price",
-                    filter.selected(p).getPrice()))
+                new SearchSuggestionDto(
+                        p.getId(),
+                        p.getName(),
+                        Objects.toString(p.getImage(), ""),
+                        filter.selected(p).getPrice()))
         .toList();
   }
 

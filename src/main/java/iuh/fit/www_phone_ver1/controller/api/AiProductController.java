@@ -1,6 +1,10 @@
 package iuh.fit.www_phone_ver1.controller.api;
 
 import iuh.fit.www_phone_ver1.dto.ai.ChatResponseDTO;
+import iuh.fit.www_phone_ver1.dto.ai.AiComparisonDto;
+import iuh.fit.www_phone_ver1.dto.ai.AiDescriptionDto;
+import iuh.fit.www_phone_ver1.dto.ai.ChatRequestDto;
+import iuh.fit.www_phone_ver1.dto.common.ApiErrorDto;
 import iuh.fit.www_phone_ver1.entity.Product;
 import iuh.fit.www_phone_ver1.repository.ProductRepository;
 import iuh.fit.www_phone_ver1.service.ai.ChatbotService;
@@ -19,6 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -30,6 +37,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/api/ai")
+@Tag(name = "AI", description = "Mô tả, so sánh và chatbot tư vấn")
 public class AiProductController {
 
   private static final int MAX_CHAT_MESSAGE_LENGTH = 500;
@@ -52,6 +60,7 @@ public class AiProductController {
   private TrackingService trackingService;
 
   @GetMapping("/description/{productId}")
+  @Operation(summary = "Lấy mô tả AI của sản phẩm")
   public ResponseEntity<?> getDescription(@PathVariable Long productId) {
     Optional<Product> opt = findActiveProduct(productId);
     if (opt.isEmpty()) {
@@ -59,19 +68,18 @@ public class AiProductController {
     }
     try {
       Product product = opt.get();
-      return ResponseEntity.ok(Map.of(
-        "description", descriptionService.generateDescription(product),
-        "keyFeatures", descriptionService.generateKeyFeatures(product)
-      ));
+      return ResponseEntity.ok(new AiDescriptionDto(
+        descriptionService.generateDescription(product),
+        descriptionService.generateKeyFeatures(product)));
     } catch (Exception e) {
-      return ResponseEntity.ok(Map.of(
-        "description", "Thông tin sản phẩm đang được cập nhật. Vui lòng thử lại sau.",
-        "keyFeatures", List.of("📱 Thông tin chi tiết đang tải...")
-      ));
+      return ResponseEntity.ok(new AiDescriptionDto(
+        "Thông tin sản phẩm đang được cập nhật. Vui lòng thử lại sau.",
+        List.of("Thông tin chi tiết đang tải...")));
     }
   }
 
   @PostMapping("/description/{productId}/refresh")
+  @Operation(summary = "Làm mới mô tả AI của sản phẩm")
   public ResponseEntity<?> refreshDescription(@PathVariable Long productId) {
     Optional<Product> opt = findActiveProduct(productId);
     if (opt.isEmpty()) {
@@ -80,67 +88,59 @@ public class AiProductController {
     try {
       Product product = opt.get();
       descriptionService.clearCache(productId);
-      return ResponseEntity.ok(Map.of(
-        "description", descriptionService.regenerateDescription(product),
-        "keyFeatures", descriptionService.regenerateKeyFeatures(product)
-      ));
+      return ResponseEntity.ok(new AiDescriptionDto(
+        descriptionService.regenerateDescription(product),
+        descriptionService.regenerateKeyFeatures(product)));
     } catch (Exception e) {
-      return ResponseEntity.ok(Map.of(
-        "description", "Không thể tạo mô tả lúc này. Vui lòng thử lại sau.",
-        "keyFeatures", List.of("📱 Đang tải thông tin...")
-      ));
+      return ResponseEntity.ok(new AiDescriptionDto(
+        "Không thể tạo mô tả lúc này. Vui lòng thử lại sau.",
+        List.of("Đang tải thông tin...")));
     }
   }
 
   @GetMapping("/compare")
+  @Operation(summary = "So sánh hai sản phẩm")
   public ResponseEntity<?> compareProducts(
     @RequestParam Long a,
     @RequestParam Long b,
     HttpServletRequest request) {
     if (!allowAiRequest(request)) {
-      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
-        "error", "Bạn gửi yêu cầu so sánh quá nhanh. Vui lòng thử lại sau ít phút."
-      ));
+      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+          .body(new ApiErrorDto("Bạn gửi yêu cầu so sánh quá nhanh. Vui lòng thử lại sau ít phút."));
     }
     Optional<Product> optA = findActiveProduct(a);
     Optional<Product> optB = findActiveProduct(b);
     if (optA.isEmpty() || optB.isEmpty()) {
-      return ResponseEntity.badRequest().body(Map.of(
-        "error", "Không tìm thấy sản phẩm đang kinh doanh. Vui lòng kiểm tra lại ID."
-      ));
+      return ResponseEntity.badRequest()
+          .body(new ApiErrorDto("Không tìm thấy sản phẩm đang kinh doanh. Vui lòng kiểm tra lại ID."));
     }
     try {
       String comparison = descriptionService.compareProducts(optA.get(), optB.get());
-      return ResponseEntity.ok(Map.of("comparison", comparison));
+      return ResponseEntity.ok(new AiComparisonDto(comparison));
     } catch (Exception e) {
-      return ResponseEntity.ok(Map.of(
-        "comparison", "Chức năng so sánh tạm thời không khả dụng. Vui lòng thử lại sau."
-      ));
+      return ResponseEntity.ok(new AiComparisonDto(
+        "Chức năng so sánh tạm thời không khả dụng. Vui lòng thử lại sau."));
     }
   }
 
   @PostMapping("/chat")
+  @Operation(summary = "Gửi tin nhắn cho chatbot")
   public ResponseEntity<?> chat(
-    @RequestBody Map<String, String> body,
+    @Valid @RequestBody ChatRequestDto body,
     HttpServletRequest request,
     HttpServletResponse response) {
     if (!allowAiRequest(request)) {
-      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
-        "error", "Bạn đang nhắn quá nhanh. Vui lòng thử lại sau ít phút."
-      ));
+      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+          .body(new ApiErrorDto("Bạn đang nhắn quá nhanh. Vui lòng thử lại sau ít phút."));
     }
 
-    String rawMessage = body == null ? null : body.get("message");
+    String rawMessage = body == null ? null : body.message();
     if (rawMessage == null || rawMessage.isBlank()) {
-      return ResponseEntity.badRequest().body(Map.of(
-        "error", "Tin nhắn không được để trống."
-      ));
+      return ResponseEntity.badRequest().body(new ApiErrorDto("Tin nhắn không được để trống."));
     }
     String trimmed = rawMessage.trim();
     if (trimmed.length() > MAX_CHAT_MESSAGE_LENGTH) {
-      return ResponseEntity.badRequest().body(Map.of(
-        "error", "Tin nhắn tối đa 500 ký tự."
-      ));
+      return ResponseEntity.badRequest().body(new ApiErrorDto("Tin nhắn tối đa 500 ký tự."));
     }
 
     if (request != null) {

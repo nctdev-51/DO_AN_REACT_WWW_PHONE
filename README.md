@@ -12,19 +12,29 @@ Yêu cầu duy nhất là Docker Desktop. Compose sẽ tự build WAR trong `Doc
 
 ```powershell
 Copy-Item .env.example .env
-# Mở .env và thay toàn bộ giá trị change_me_* trước khi dùng ngoài máy cá nhân.
-docker compose config
-docker compose up --build -d
-docker compose ps
+docker compose up -d mariadb mongodb
+./mvnw.cmd spring-boot:run
 ```
 
-Khi dịch vụ `app` có trạng thái `running`, mở `http://localhost:8080` và kiểm tra `http://localhost:8080/actuator/health`. Xem log khi cần bằng `docker compose logs -f app`; dừng toàn bộ bằng `docker compose down` (không xóa dữ liệu). Dùng `docker compose down -v` chỉ khi muốn xóa toàn bộ database, index và dữ liệu local.
+Đóng gói và chạy đầy đủ qua Docker cần build WAR trước:
 
-Compose chạy profile `prod`. Điền thông tin MariaDB, tài khoản admin và `PUBLIC_BASE_URL` theo mẫu. MinIO và Milvus dùng chung `MINIO_ROOT_USER` và `MINIO_ROOT_PASSWORD`. Với file môi trường cũ thiếu hai biến này, Compose lấy `DB_USERNAME` và `DB_PASSWORD` làm giá trị dự phòng. Đặt `SESSION_COOKIE_SECURE=true` khi triển khai HTTPS. QR mô phỏng chỉ dùng với profile `demo` hoặc `dev`. Khi bật `prod`, hãy dùng COD hoặc cấu hình VNPay.
+```powershell
+./mvnw.cmd package -DskipTests
+docker compose up --build
+```
 
-### Chạy nhanh để demo hoặc kiểm thử
+Kiểm tra sống của ứng dụng: `GET /actuator/health`.
 
-Chế độ `demo` dùng H2 in-memory và không cần Docker/database. Dữ liệu mẫu sẽ bị tạo lại sau mỗi lần dừng ứng dụng.
+## REST API và Swagger
+
+Tài liệu OpenAPI được tạo tự động bởi `springdoc-openapi`:
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+Các API REST công khai được chuẩn hóa bằng DTO trong `src/main/java/iuh/fit/www_phone_ver1/dto`.
+
+Xem [CONTRIBUTING.md](CONTRIBUTING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) và [API-CONTRACTS.md](docs/API-CONTRACTS.md) trước khi bắt đầu feature mới.
 
 ```powershell
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
@@ -42,24 +52,24 @@ Xem [CONTRIBUTING.md](CONTRIBUTING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) 
 
 ## Bố trí source
 
-| Thư mục | Nội dung |
-| --- | --- |
-| `src/main/java/iuh/fit/www_phone_ver1/controller/admin` | Quản trị sản phẩm, phiên bản, đơn hàng, người dùng, danh mục |
-| `controller/store`, `controller/account`, `controller/auth` | Mua hàng, thanh toán, tài khoản, đăng nhập/đăng ký |
-| `controller/common` | Trang lỗi và xử lý upload |
-| `service/catalog`, `service/order`, `service/user` | Nghiệp vụ catalog, tồn kho/đơn hàng, tài khoản |
-| `service/admin`, `service/payment`, `service/mail` | Quản lý người dùng, VNPay, gửi/lưu email |
-| `service/promotion` | Quản lý mã giảm giá và chính sách cửa hàng |
-| `entity`, `repository`, `dto` | Mô hình dữ liệu, truy vấn, form và dữ liệu hiển thị |
-| `src/main/webapp/WEB-INF/views` | JSP theo `store`, `account`, `auth`, `admin`, `error` |
-| `views/shared`, `WEB-INF/tags` | Layout, thông báo và component dùng chung |
-| `src/main/resources/static/css`, `static/js` | CSS và JavaScript ứng dụng |
-| `static/vendor`, `static/images/products` | Thư viện giao diện và ảnh local |
-| `src/main/resources/catalog/products.json` | Nguồn catalog mẫu và các URL tham khảo |
-| `src/main/resources/catalog/promotions.json` | Nguồn mã giảm giá mẫu dùng chung cho ứng dụng và script SQL |
-| `database/schema.sql`, `database/sample-data.sql` | Cấu trúc bảng và dữ liệu mẫu |
-| `scripts` | Thiết lập local, cập nhật catalog, kiểm tra HTTP |
-| `src/test/java/iuh/fit/www_phone_ver1/integration` | Kiểm thử nghiệp vụ, bảo mật, thanh toán và mua đồng thời |
+| Thư mục                                                     | Nội dung                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------ |
+| `src/main/java/iuh/fit/www_phone_ver1/controller/admin`     | Quản trị sản phẩm, phiên bản, đơn hàng, người dùng, danh mục |
+| `controller/store`, `controller/account`, `controller/auth` | Mua hàng, thanh toán, tài khoản, đăng nhập/đăng ký           |
+| `controller/common`                                         | Trang lỗi và xử lý upload                                    |
+| `service/catalog`, `service/order`, `service/user`          | Nghiệp vụ catalog, tồn kho/đơn hàng, tài khoản               |
+| `service/admin`, `service/payment`, `service/mail`          | Quản lý người dùng, VNPay, gửi/lưu email                     |
+| `service/promotion`                                         | Quản lý mã giảm giá và chính sách cửa hàng                   |
+| `entity`, `repository`, `dto`                               | Mô hình dữ liệu, truy vấn, form và dữ liệu hiển thị          |
+| `src/main/webapp/WEB-INF/views`                             | JSP theo `store`, `account`, `auth`, `admin`, `error`        |
+| `views/shared`, `WEB-INF/tags`                              | Layout, thông báo và component dùng chung                    |
+| `src/main/resources/static/css`, `static/js`                | CSS và JavaScript ứng dụng                                   |
+| `static/vendor`, `static/images/products`                   | Thư viện giao diện và ảnh local                              |
+| `src/main/resources/catalog/products.json`                  | Nguồn catalog mẫu và các URL tham khảo                       |
+| `src/main/resources/catalog/promotions.json`                | Nguồn mã giảm giá mẫu dùng chung cho ứng dụng và script SQL  |
+| `database/schema.sql`, `database/sample-data.sql`           | Cấu trúc bảng và dữ liệu mẫu                                 |
+| `scripts`                                                   | Thiết lập local, cập nhật catalog, kiểm tra HTTP             |
+| `src/test/java/iuh/fit/www_phone_ver1/integration`          | Kiểm thử nghiệp vụ, bảo mật, thanh toán và mua đồng thời     |
 
 Catalog gồm 46 model điện thoại và 2 phụ kiện, tổng 180 phiên bản, 5 thương hiệu. Giá, màu và tồn kho là dữ liệu mẫu; ảnh/thông số có URL nguồn trong JSON.
 Catalog chỉ tự khởi tạo khi chưa có sản phẩm. Khởi động lại không reset tồn kho hoặc phục hồi sản phẩm đã xóa.
@@ -144,7 +154,6 @@ Xem [UI-DESIGN-SYSTEM.md](docs/UI-DESIGN-SYSTEM.md) để dùng token, các tr�
 Nghiên cứu và tiêu chí nghiệm thu: [REQUIREMENTS-UX-2026.md](docs/REQUIREMENTS-UX-2026.md). Hướng dẫn đăng ký, chi phí và cấu hình dịch vụ: [INTEGRATIONS-SETUP.md](docs/INTEGRATIONS-SETUP.md).
 Chạy `./mvnw.cmd test` để kiểm tra các bất biến kho, mã, điểm, hoàn tiền và phân quyền. Dịch vụ SMTP/VNPay thật cần khóa riêng; GHN đã có code tích hợp nhưng chưa kiểm thử bằng tài khoản dịch vụ thật; hoàn tiền qua cổng vẫn đối soát thủ công. Không đưa khóa vào source.
 
-
 ## Cập nhật báo cáo, địa chỉ, bộ lọc và chiến dịch
 
 - Dashboard tách giá trị đơn giao, số tiền đã hoàn và giá trị còn lại. Chỉ khoản hoàn `COMPLETED` của đơn đã giao được trừ; khoản chờ/từ chối không trừ. Biểu đồ dùng tháng giao, đơn cũ dùng tháng đặt; khoản hoàn về sau điều chỉnh lại tháng của đơn. Số liệu gồm phí giao, không phải báo cáo dòng tiền theo ngày hoàn.
@@ -162,8 +171,8 @@ Hướng dẫn biến môi trường, môi trường thử và giới hạn tạ
 
 ## Nâng cấp trải nghiệm mua sắm, checkout và hậu mãi
 
-- **Điều hướng 4 nhóm & giữ trạng thái lọc**: Header chia 4 nhóm chính (*Sản phẩm*, *Chọn máy phù hợp*, *Ưu đãi & dịch vụ*, *Hỗ trợ đơn hàng*); thanh điều hướng di động gồm 5 mục (*Trang chủ*, *Sản phẩm*, *Tìm kiếm*, *Giỏ hàng*, *Tài khoản*). Lịch sử lọc/cuộn danh sách sản phẩm được khôi phục qua `sessionStorage`; `/login?redirect=...` xác thực URL nội bộ an toàn sau đăng nhập.
-- **Tư vấn chọn máy 4 bước (`/choose`)**: `PhoneAdvisorService` chấm điểm theo quy tắc minh bạch trên dữ liệu thực tế về ngân sách, nhu cầu (*EVERYDAY, STUDY_WORK, CAMERA, GAMING, CREATOR*), ưu tiên phần cứng và kích thước màn hình (không dùng AI tạo sinh), chỉ đề xuất phiên bản còn hàng.
+- **Điều hướng 4 nhóm & giữ trạng thái lọc**: Header chia 4 nhóm chính (_Sản phẩm_, _Chọn máy phù hợp_, _Ưu đãi & dịch vụ_, _Hỗ trợ đơn hàng_); thanh điều hướng di động gồm 5 mục (_Trang chủ_, _Sản phẩm_, _Tìm kiếm_, _Giỏ hàng_, _Tài khoản_). Lịch sử lọc/cuộn danh sách sản phẩm được khôi phục qua `sessionStorage`; `/login?redirect=...` xác thực URL nội bộ an toàn sau đăng nhập.
+- **Tư vấn chọn máy 4 bước (`/choose`)**: `PhoneAdvisorService` chấm điểm theo quy tắc minh bạch trên dữ liệu thực tế về ngân sách, nhu cầu (_EVERYDAY, STUDY_WORK, CAMERA, GAMING, CREATOR_), ưu tiên phần cứng và kích thước màn hình (không dùng AI tạo sinh), chỉ đề xuất phiên bản còn hàng.
 - **Chi tiết sản phẩm & Khay so sánh nhanh**: Bổ sung ước tính giao nhận theo tỉnh (`GET /products/{id}/delivery-estimate`), tính tham khảo trả góp 6/12 kỳ theo giá phiên bản, mã giảm giá áp dụng trực tiếp và khay so sánh nổi cập nhật qua `/compare/api/*` không làm mất vị trí cuộn.
 - **Checkout an toàn & Khôi phục VNPay**: Hiển thị stepper 4 bước, token `checkoutToken` trong session chống gửi trùng đơn, modal thêm địa chỉ (`POST /checkout/addresses`) giữ nguyên mã giảm giá/điểm thưởng. Đơn VNPay thất bại/chưa hoàn tất vẫn giữ tồn kho trong 15 phút để **Thanh toán lại qua VNPay** (`POST /orders/{id}/retry-vnpay`) hoặc **Chuyển sang COD** (`POST /orders/{id}/switch-cod`) trước khi `PaymentExpiryJob` hủy tự động. `/payments/vnpay/return` không tự đánh dấu `PAID`; chỉ IPN hợp lệ mới chốt thanh toán.
 - **Hậu mãi & Thiết bị của tôi (`/account/devices`)**: Hiển thị tiến trình 5 bước trên chi tiết đơn, liên kết tra cứu mã vận đơn GHN, quy tắc hủy/đổi trả minh bạch, danh sách thiết bị đã nhận kèm hạn bảo hành còn lại và gửi email thông báo theo mốc (thanh toán, đang giao/đã giao/hủy, hoàn tiền) ra `target/mail-outbox` khi SMTP tắt.
