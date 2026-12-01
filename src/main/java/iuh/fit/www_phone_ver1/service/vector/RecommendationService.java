@@ -49,7 +49,7 @@ public class RecommendationService {
   private final VectorStoreService vectorStore;
   private final EmbeddingService embeddingService;
   private final ProductRepository products;
-  private final ProductEmbeddingRepository embeddingRepo;
+  private final ProductEmbeddingRepository embeddingRepository;
   private final TransactionTemplate readTxTemplate;
   private final ProductDescriptionService descriptionService;
   private final AtomicBoolean reindexInProgress = new AtomicBoolean(false);
@@ -61,13 +61,13 @@ public class RecommendationService {
       VectorStoreService vectorStore,
       EmbeddingService embeddingService,
       ProductRepository products,
-      ProductEmbeddingRepository embeddingRepo,
+      ProductEmbeddingRepository embeddingRepository,
       ObjectProvider<PlatformTransactionManager> txManagerProvider,
       ObjectProvider<ProductDescriptionService> descriptionServiceProvider) {
     this.vectorStore = vectorStore;
     this.embeddingService = embeddingService;
     this.products = products;
-    this.embeddingRepo = embeddingRepo;
+    this.embeddingRepository = embeddingRepository;
     PlatformTransactionManager txManager = txManagerProvider.getIfAvailable();
     if (txManager != null) {
       TransactionTemplate template = new TransactionTemplate(txManager);
@@ -84,11 +84,11 @@ public class RecommendationService {
       VectorStoreService vectorStore,
       EmbeddingService embeddingService,
       ProductRepository products,
-      ProductEmbeddingRepository embeddingRepo) {
+      ProductEmbeddingRepository embeddingRepository) {
     this.vectorStore = vectorStore;
     this.embeddingService = embeddingService;
     this.products = products;
-    this.embeddingRepo = embeddingRepo;
+    this.embeddingRepository = embeddingRepository;
     this.readTxTemplate = null;
     this.descriptionService = null;
   }
@@ -120,10 +120,10 @@ public class RecommendationService {
 
     List<Long> candidateIds = List.of();
     if (vectorStore.isAvailable()) {
-      Optional<float[]> queryVecOpt = resolveOrIndexEmbedding(anchor, true);
+      Optional<float[]> queryEmbedding = resolveOrIndexEmbedding(anchor, true);
       int candidateTopK = Math.max(safeLimit * 4, MIN_MILVUS_CANDIDATES);
       candidateIds =
-          queryVecOpt.map(vec -> vectorStore.searchSimilar(vec, candidateTopK)).orElse(List.of());
+          queryEmbedding.map(vec -> vectorStore.searchSimilar(vec, candidateTopK)).orElse(List.of());
     }
 
     final List<Long> milvusIds = candidateIds;
@@ -153,11 +153,11 @@ public class RecommendationService {
 
       for (Product product : activeProducts) {
         try {
-          Optional<float[]> vecOpt = resolveOrIndexEmbedding(product, false);
-          if (vecOpt.isPresent() && vecOpt.get().length == embeddingService.getDimension()) {
+          Optional<float[]> embedding = resolveOrIndexEmbedding(product, false);
+          if (embedding.isPresent() && embedding.get().length == embeddingService.getDimension()) {
             if (!milvusConfigured) {
               indexed++;
-            } else if (milvusReady && vectorStore.upsertEmbedding(product.getId(), vecOpt.get())) {
+            } else if (milvusReady && vectorStore.upsertEmbedding(product.getId(), embedding.get())) {
               indexed++;
             } else {
               failed++;
@@ -216,7 +216,7 @@ public class RecommendationService {
       return;
     }
     try {
-      embeddingRepo.deleteById(String.valueOf(productId));
+      embeddingRepository.deleteById(String.valueOf(productId));
     } catch (Exception ex) {
       log.debug("Could not delete embedding {} from MongoDB: {}", productId, ex.getMessage());
     }
@@ -289,7 +289,7 @@ public class RecommendationService {
 
   private void pruneStaleEmbeddings(Set<Long> activeIds, boolean milvusReady) {
     try {
-      List<ProductEmbeddingDocument> cachedDocs = embeddingRepo.findAll();
+      List<ProductEmbeddingDocument> cachedDocs = embeddingRepository.findAll();
       if (cachedDocs == null || cachedDocs.isEmpty()) {
         return;
       }
@@ -310,7 +310,7 @@ public class RecommendationService {
         }
       }
       if (!staleDocIds.isEmpty()) {
-        embeddingRepo.deleteAllById(staleDocIds);
+        embeddingRepository.deleteAllById(staleDocIds);
         if (milvusReady && !staleMilvusIds.isEmpty()) {
           vectorStore.deleteEmbeddings(staleMilvusIds);
         }
@@ -332,7 +332,7 @@ public class RecommendationService {
     String activeProvider = embeddingService.activeProvider();
     String key = String.valueOf(product.getId());
     try {
-      Optional<ProductEmbeddingDocument> cached = embeddingRepo.findById(key);
+      Optional<ProductEmbeddingDocument> cached = embeddingRepository.findById(key);
       if (cached.isPresent()) {
         ProductEmbeddingDocument doc = cached.get();
         if (expectedHash.equals(doc.getContentHash())
@@ -367,7 +367,7 @@ public class RecommendationService {
               generated.contentHash(),
               generated.provider(),
               LocalDateTime.now());
-      embeddingRepo.save(doc);
+      embeddingRepository.save(doc);
     } catch (Exception ex) {
       log.debug("Could not persist embedding to MongoDB ({})", ex.getMessage());
     }
@@ -385,7 +385,7 @@ public class RecommendationService {
       Set<Long> seenIds,
       int limit,
       boolean sameKindOnly) {
-    Long anchorCatId = anchor.getCategory() != null ? anchor.getCategory().getId() : null;
+    Long anchorCategoryId = anchor.getCategory() != null ? anchor.getCategory().getId() : null;
     BigDecimal anchorPrice = anchor.getPrice() != null ? anchor.getPrice() : BigDecimal.ZERO;
 
     List<Product> pool =
@@ -393,7 +393,7 @@ public class RecommendationService {
             .filter(p -> !seenIds.contains(p.getId()))
             .filter(p -> !sameKindOnly || Objects.equals(anchor.getKind(), p.getKind()))
             .sorted(
-                Comparator.comparingInt((Product p) -> fallbackPriority(anchor, anchorCatId, p))
+                Comparator.comparingInt((Product p) -> fallbackPriority(anchor, anchorCategoryId, p))
                     .thenComparing(
                         p ->
                             p.getPrice() == null
@@ -409,12 +409,12 @@ public class RecommendationService {
     }
   }
 
-  private static int fallbackPriority(Product anchor, Long anchorCatId, Product candidate) {
+  private static int fallbackPriority(Product anchor, Long anchorCategoryId, Product candidate) {
     boolean sameKind = Objects.equals(anchor.getKind(), candidate.getKind());
     boolean sameBrand =
         anchor.getBrand() != null && anchor.getBrand().equalsIgnoreCase(candidate.getBrand());
-    Long candidateCatId = candidate.getCategory() != null ? candidate.getCategory().getId() : null;
-    boolean sameCategory = anchorCatId != null && anchorCatId.equals(candidateCatId);
+    Long candidateCategoryId = candidate.getCategory() != null ? candidate.getCategory().getId() : null;
+    boolean sameCategory = anchorCategoryId != null && anchorCategoryId.equals(candidateCategoryId);
 
     if (sameKind && sameCategory && sameBrand) return 0;
     if (sameKind && sameCategory) return 1;
