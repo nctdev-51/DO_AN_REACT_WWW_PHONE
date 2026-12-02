@@ -97,6 +97,8 @@
 
 <script src="${pageContext.request.contextPath}/vendor/bootstrap/bootstrap.bundle.min.js" defer>
 </script>
+<script src="${pageContext.request.contextPath}/vendor/nouislider/nouislider.min.js" defer></script>
+<script src="${pageContext.request.contextPath}/js/catalog-price-slider.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/store.js?v=20261126b" defer>
 </script>
 <script src="${pageContext.request.contextPath}/js/offline-db.js" defer></script>
