@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-@SpringBootTest(properties = "app.payments.expiry-enabled=false")
+@SpringBootTest(properties = {"app.payments.expiry-enabled=false", "app.realistic-data.enabled=false"})
 @ActiveProfiles("demo")
 @Transactional
 class RetailIntegrationTests {
