@@ -1,4 +1,6 @@
 /* Store journeys share tokens with the existing catalog, account and admin components. */
+html,body{max-width:100%;overflow-x:clip}
+.container,.store-main{max-width:100%}
 .store-introduction,.discovery-intro{padding:var(--space-16) 0 var(--space-14);max-width:var(--layout-copy-width)}
 .store-introduction h1,.discovery-intro h1{font-size:clamp(var(--font-size-4xl),5vw,var(--font-size-6xl));line-height:var(--line-height-heading);letter-spacing:-.045em;margin:var(--space-10) 0 var(--space-12)}
 .store-introduction p,.discovery-intro p{font-size:var(--font-size-lg);color:var(--color-text-muted);max-width:var(--layout-copy-width)}
