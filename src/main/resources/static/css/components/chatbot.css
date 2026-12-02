@@ -6,9 +6,9 @@
 /* ── FAB Button ────────────────────────────────────────────── */
 .chatbot-fab {
     position: fixed;
-    bottom: 90px;
+    bottom: 24px;
     right: 20px;
-    z-index: 1021;
+    z-index: 1041;
     width: 56px;
     height: 56px;
     border-radius: 50%;
@@ -43,11 +43,11 @@
 /* ── Chatbot Panel ─────────────────────────────────────────── */
 .chatbot-panel {
     position: fixed;
-    bottom: 162px;
+    bottom: 92px;
     right: 20px;
-    z-index: 1020;
-    width: 360px;
-    max-height: min(520px, calc(100dvh - 176px));
+    z-index: 1040;
+    width: min(370px, calc(100vw - 32px));
+    max-height: min(500px, calc(100dvh - 180px));
     display: flex;
     flex-direction: column;
     background: #ffffff;
@@ -343,7 +343,7 @@
 
     body.storefront:has(.sticky-purchase) .chatbot-panel {
         bottom: 172px;
-        max-height: min(480px, calc(100dvh - 188px));
+        max-height: min(460px, calc(100dvh - 240px));
     }
 }
 
@@ -360,6 +360,10 @@
         bottom: calc(152px + env(safe-area-inset-bottom, 0px));
     }
 
+    body.storefront:has(.compare-tray:not([hidden])) .chatbot-fab {
+        bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+    }
+
     .chatbot-fab[aria-expanded="true"] {
         display: none;
     }
@@ -369,11 +373,11 @@
         right: 12px;
         left: 12px;
         bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-        max-height: min(62dvh, calc(100dvh - 150px));
+        max-height: min(62dvh, calc(100dvh - 160px));
     }
 
     body.storefront:has(.sticky-purchase) .chatbot-panel {
         bottom: calc(152px + env(safe-area-inset-bottom, 0px));
-        max-height: min(55dvh, calc(100dvh - 220px));
+        max-height: min(52dvh, calc(100dvh - 230px));
     }
 }
