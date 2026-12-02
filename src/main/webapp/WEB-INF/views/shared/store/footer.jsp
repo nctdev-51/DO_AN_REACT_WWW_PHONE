@@ -114,6 +114,6 @@
 <script src="${pageContext.request.contextPath}/vendor/swiper/swiper-bundle.min.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/recommendation.js" defer></script>
 <script src="${pageContext.request.contextPath}/js/ai-description.js" defer></script>
-<script src="${pageContext.request.contextPath}/js/chatbot.js?v=20261126b" defer></script>
+<script src="${pageContext.request.contextPath}/js/chatbot.js?v=20261203b" defer></script>
 </body>
 </html>

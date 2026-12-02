@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/motion.css"><link rel="stylesheet" href="${pageContext.request.contextPath}/css/retail.css?v=20261203a">
     <%-- Module AI (Tài) --%>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/components/ai-panel.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/components/chatbot.css?v=20261203a">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/components/chatbot.css?v=20261203b">
     <%-- Module Recommendation & Vector DB (Vĩ) --%>
     <c:if test="${includeRecommendationCarousel}">
       <link rel="stylesheet" href="${pageContext.request.contextPath}/vendor/swiper/swiper-bundle.min.css">

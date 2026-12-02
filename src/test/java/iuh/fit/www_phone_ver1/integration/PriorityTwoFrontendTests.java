@@ -91,7 +91,7 @@ class PriorityTwoFrontendTests {
     assertFalse(addressTag.contains("class=\"filter-grid\""));
     assertTrue(tokensCss.contains("--layout-content-width: 1360px"));
     assertTrue(tokensCss.contains("--header-offset: 164px"));
-    assertTrue(chatbotCss.contains("calc(100dvh - 176px)"));
+    assertTrue(chatbotCss.contains("calc(100dvh - 180px)"));
     assertTrue(chatbotCss.contains(".chatbot-fab[aria-expanded=\"true\"]"));
     assertTrue(storeCss.contains(".address-picker-grid{"));
     assertTrue(storeCss.contains("flex-wrap:nowrap;\n    overflow-x:auto")

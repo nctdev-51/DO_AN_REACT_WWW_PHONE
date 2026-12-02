@@ -139,16 +139,66 @@
             return s;
         }
 
+        // ── Helper: Copy Text (HTTPS + HTTP LAN fallback) ─────────
+        function copyToClipboard(rawText, btn) {
+            const onCopied = function () {
+                const orig = btn.textContent;
+                btn.textContent = 'Đã chép ✓';
+                btn.classList.add('is-copied');
+                setTimeout(function () {
+                    btn.textContent = orig;
+                    btn.classList.remove('is-copied');
+                }, 1500);
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(rawText).then(onCopied).catch(function () {
+                    fallbackCopy(rawText, onCopied);
+                });
+            } else {
+                fallbackCopy(rawText, onCopied);
+            }
+        }
+
+        function fallbackCopy(rawText, done) {
+            const ta = document.createElement('textarea');
+            ta.value = rawText;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                done();
+            } catch (e) {
+                console.warn('[Chatbot] Copy failed:', e);
+            }
+            document.body.removeChild(ta);
+        }
+
         // ── Helper: Append Bubble ─────────────────────────────────
         function appendBubble(text, who) {
             const div = document.createElement('div');
             div.className = who === 'user' ? 'chatbot-bubble-user' : 'chatbot-bubble-bot';
 
+            const content = document.createElement('div');
+            content.className = 'chatbot-bubble-content';
             if (who === 'bot') {
-                div.innerHTML = formatMessageHtml(text);
+                content.innerHTML = formatMessageHtml(text);
             } else {
-                div.textContent = text;
+                content.textContent = text;
             }
+            div.appendChild(content);
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'chatbot-copy-btn';
+            copyBtn.setAttribute('aria-label', 'Sao chép tin nhắn');
+            copyBtn.textContent = 'Sao chép';
+            copyBtn.addEventListener('click', function () {
+                copyToClipboard(text, copyBtn);
+            });
+            div.appendChild(copyBtn);
 
             messagesEl.appendChild(div);
             scrollMessages();

@@ -92,7 +92,8 @@ public class ChatbotService {
       List<Message> messages = new ArrayList<>();
       messages.add(new SystemMessage(systemText));
       synchronized (history) {
-        messages.addAll(history);
+        int start = Math.max(0, history.size() - 8);
+        messages.addAll(history.subList(start, history.size()));
       }
       messages.add(new UserMessage(userMessage));
 
@@ -151,7 +152,7 @@ public class ChatbotService {
       if (active.isEmpty()) {
         return "- Hiện chưa có dữ liệu sản phẩm trong kho.";
       }
-      List<Product> ordered = prioritizeContextProducts(active, userMessage, 25);
+      List<Product> ordered = prioritizeContextProducts(active, userMessage, 10);
       return ordered.stream()
         .map(p -> String.format("- ID: %d | Tên: %s | Hãng: %s | Giá: %s VNĐ | Chip: %s | Camera: %s | Pin: %s | Bảo hành: %s",
           p.getId() != null ? p.getId() : 0L,
