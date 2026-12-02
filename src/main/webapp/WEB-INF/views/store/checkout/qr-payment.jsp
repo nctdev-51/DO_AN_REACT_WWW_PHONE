@@ -2,6 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <jsp:include page="/WEB-INF/views/shared/store/header.jsp" />
+<ui:breadcrumb sectionLabel="Đơn hàng #${order.id}" sectionHref="/orders/${order.id}" currentLabel="Thanh toán QR"/>
 <section class="panel qr-payment-panel">
   <div class="page-heading">
     <div>
@@ -45,6 +46,11 @@
       </div>
     </c:otherwise>
   </c:choose>
+
+  <div class="d-flex flex-wrap justify-content-center gap-2 mt-4 pt-3 border-top">
+    <a class="btn btn-outline-dark" href="${pageContext.request.contextPath}/orders/${order.id}">← Quay lại chi tiết đơn hàng</a>
+    <a class="btn btn-outline-dark" href="${pageContext.request.contextPath}/orders">Danh sách đơn hàng</a>
+  </div>
 </section>
 <script>
 (function () {

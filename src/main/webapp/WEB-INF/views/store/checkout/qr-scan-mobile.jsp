@@ -18,6 +18,9 @@
       <div id="mobile-result" class="alert alert-success mt-3" hidden>Thanh toán thành công.</div>
     </c:otherwise>
   </c:choose>
+  <div class="mt-3">
+    <a class="btn btn-outline-dark w-100" href="${pageContext.request.contextPath}/">← Quay lại cửa hàng</a>
+  </div>
 </section>
 <script>
 document.getElementById('confirm-mobile')?.addEventListener('click', function () {
